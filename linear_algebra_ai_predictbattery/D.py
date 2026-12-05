@@ -6,34 +6,50 @@ import matplotlib.pyplot as plt
 
 np.set_printoptions(precision=4, suppress=True)
 
-# ---------------- Linear transformation: standardization T(x) = S(x - mean) ----------------
-mu = X.mean(axis=0)
-sigma = X.std(axis=0)
-S = np.diag(1 / sigma)                    # linear part: S = diag(1/std)
+# Step 1: Split the data first
+n = X_raw.shape[0]
 
-X_centered = X - mu
-X_transformed = X_centered @ S            # apply T to every row
+rng = np.random.default_rng(42)
+indices = rng.permutation(n)
+
+n_train = int(0.80 * n)
+
+train_idx = indices[:n_train]
+test_idx = indices[n_train:]
+
+# Separate training and testing data
+X_train_raw = X_raw[train_idx]
+X_test_raw = X_raw[test_idx]
+
+y_train = y[train_idx]
+y_test = y[test_idx]
+
+# Step 2: Calculate mean and standard deviation
+# using training data only
+mu = X_train_raw.mean(axis=0)
+sigma = X_train_raw.std(axis=0, ddof=0)
+
+# Avoid division by zero
+sigma_safe = np.where(sigma == 0, 1, sigma)
+
+# Step 3: Standardize training data
+X_train = (X_train_raw - mu) / sigma_safe
+
+# Step 4: Standardize testing data
+# Use the training mean and standard deviation
+X_test = (X_test_raw - mu) / sigma_safe
+
+# Step 5: Standardize the complete dataset
+# using training statistics (for consistent transformation)
+X_transformed = (X_raw - mu) / sigma_safe
+
 print("X_transformed shape:", X_transformed.shape)
 
-# Show the transformation applied to ONE real data point
-sample_idx = 0
-print("Before:", X[sample_idx])
-print("After: ", X_transformed[sample_idx])
+print("Before:", X_raw[0])
+print("After:", X_transformed[0])
 
-# ---------------- Train / test split (80 / 20) ----------------
-rng = np.random.default_rng(42)
-n = X_transformed.shape[0]
-perm = rng.permutation(n)
-train_size = int(0.8 * n)
-train_idx, test_idx = perm[:train_size], perm[train_size:]
-X_train, X_test = X_transformed[train_idx], X_transformed[test_idx]
-y_train, y_test = y[train_idx], y[test_idx]
-print("Train:", X_train.shape, " Test:", X_test.shape)
+print("Train:", X_train.shape)
+print("Test:", X_test.shape)
 
-%store X_transformed
-%store X_train
-%store X_test
-%store y_train
-%store y_test
-print("Saved X_transformed, X_train, X_test, y_train, y_test for Part E.")
-
+print("Training mean:", mu)
+print("Training standard deviation:", sigma)
